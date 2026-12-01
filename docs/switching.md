@@ -63,7 +63,7 @@ Organization.within_each!.map { |tenant| [tenant.subdomain, Student.count] }.to_
 
 `within_each` rescues `StandardError` per tenant, logs it at `error` level and moves on. It returns a Hash of tenant to exception, empty when nothing failed. `Interrupt` and other non-`StandardError` exceptions still propagate. `within_each!` returns `nil` and raises the original exception of the first failure; the next tenants do not run.
 
-Without a block both return an Enumerator that keeps the scope and runs the block of `map`, `select` and `find` inside each tenant. With `within_each`, a tenant that fails is left out of the result.
+Without a block both return an Enumerator that keeps the scope and runs the block of `map`, `select` and `find` inside each tenant. With `within_each`, a tenant that fails is left out of the result. Use the Enumerator only through internal iteration (`map`, `select`, `find`): stepping it with `next` leaves the connection in the tenant's schema until it finishes.
 
 ## Shared and tenant tables
 

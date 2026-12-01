@@ -15,7 +15,8 @@ Upgrading from 0.4.0:
 |---|---|
 | `Lucid::Tenancy.each { \|t\| ... }` | `Organization.within_each! { \|t\| ... }` (stops on error, as before) or `within_each` (keeps going and returns the failures) |
 | `Lucid::Tenancy.map/select/find { ... }` | `Organization.within_each!.map/select/find { ... }` |
-| `Lucid::Tenancy.to_a` / `.count` / `.size` | `Lucid::Tenancy.tenants.to_a` / `.count` / `.size` |
+| `Lucid::Tenancy.to_a` / `.count` / `.size` / `.first` | `Lucid::Tenancy.tenants.to_a` / `.count` / `.size` / `.first` |
+| `Lucid::Tenancy.count { \|t\| ... }` | `Organization.within_each!.count { \|t\| ... }` |
 | `Lucid::Tenancy.with(tenant: org) { }` | unchanged; `org.within { }` is the shortcut |
 
 ## 0.4.0
