@@ -138,6 +138,29 @@ class RakeTasksTest < MigrationTenancyTest
     %w[alfa beta].each { |schema| assert Lucid::Tenancy::Schema.migration_tables?(schema), schema }
   end
 
+  def test_baseline_task_without_argument_reads_the_tenants_from_the_tenants_relation
+    # arrange
+    provision_all("alfa", "beta")
+    %w[alfa beta].each { |schema| connection.execute(%(DROP TABLE "#{schema}".schema_migrations)) }
+    tenants_called = 0
+    original = Lucid::Tenancy.method(:tenants)
+    Lucid::Tenancy.singleton_class.send(:define_method, :tenants) do
+      tenants_called += 1
+      original.call
+    end
+
+    # act
+    begin
+      invoke("lucid:tenancy:baseline")
+    ensure
+      Lucid::Tenancy.singleton_class.send(:define_method, :tenants, original)
+    end
+
+    # assert
+    assert_operator tenants_called, :>=, 1
+    %w[alfa beta].each { |schema| assert Lucid::Tenancy::Schema.migration_tables?(schema), schema }
+  end
+
   def test_dump_task_writes_the_template_dump
     # arrange
     # act

@@ -67,6 +67,33 @@ class QueryCacheTest < MigrationTenancyTest
     assert_equal [["ana"], ["bia"]], collected.sort
   end
 
+  def test_within_each_yields_each_tenants_data_with_query_cache_on
+    # arrange
+    collected = []
+
+    # act
+    ActiveRecord::Base.cache { @klass.within_each { |_tenant| collected << names } }
+
+    # assert
+    assert_equal [["ana"], ["bia"]], collected
+  end
+
+  def test_within_each_with_query_cache_does_not_leak_between_runs
+    # arrange
+    first = []
+    second = []
+
+    # act
+    ActiveRecord::Base.cache do
+      @klass.within_each { |_tenant| first << names }
+      @klass.within_each! { |_tenant| second << names }
+    end
+
+    # assert
+    assert_equal [["ana"], ["bia"]], first
+    assert_equal [["ana"], ["bia"]], second
+  end
+
   def test_shared_and_tenant_read_their_own_tables
     # arrange
     alfa = @alfa
