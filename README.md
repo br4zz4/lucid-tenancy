@@ -27,7 +27,7 @@ Lucid::Tenancy.with(tenant: "alfa") do
   Student.count
 end
 
-Lucid::Tenancy.each { |tenant| puts "#{tenant.subdomain}: #{Student.count}" }
+Organization.within_each! { |tenant| puts "#{tenant.subdomain}: #{Student.count}" }
 ```
 
 Inside `with`, `Student` reads and writes `alfa.students`. The job is enqueued with the tenant and runs in `alfa` on the worker. `PlanCatalog` is `tenancy :shared`, so it always reads `public.plan_catalogs`, whatever the current tenant is. When the block ends, the schema goes back to what it was, even if the block raised.

@@ -56,17 +56,6 @@ class QueryCacheTest < MigrationTenancyTest
     assert_equal [["ana"], ["bia"], ["ana"]], result
   end
 
-  def test_lucid_tenancy_each_yields_each_tenants_data
-    # arrange
-    collected = []
-
-    # act
-    ActiveRecord::Base.cache { Lucid::Tenancy.each { |_tenant| collected << names } }
-
-    # assert
-    assert_equal [["ana"], ["bia"]], collected.sort
-  end
-
   def test_within_each_yields_each_tenants_data_with_query_cache_on
     # arrange
     collected = []
