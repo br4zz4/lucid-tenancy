@@ -26,4 +26,4 @@ A `tenant_id` column (the `acts_as_tenant` approach) depends on every query carr
 - A tenant migration really runs in every tenant schema, and each schema records its own `schema_migrations`.
 - Migrations never drop or recreate a schema.
 - Active Job carries the tenant, so a job runs in the schema it was enqueued from.
-- The vocabulary is plain: `with`, `shared`, `set`, `current`, `each`, `tenancy`. The schema new tenants are built from is an internal template and not part of the API.
+- The vocabulary is plain: `with`, `shared`, `set`, `current`, `tenants`, `within`, `within_each`, `tenancy`. The schema new tenants are built from is an internal template and not part of the API.

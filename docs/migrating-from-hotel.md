@@ -6,7 +6,7 @@ Hotel is the tenancy code that lived in `lib/hotel*.rb` in earlier apps. Each pi
 | --- | --- |
 | `Hotel.as_guest(x) { }` | `Lucid::Tenancy.with(tenant: x) { }` |
 | `Hotel.at_lobby { }` | `Lucid::Tenancy.shared { }` |
-| `Hotel.guests.each { \|g\| ... }` | `Lucid::Tenancy.each { \|tenant\| ... }` |
+| `Hotel.guests.each { \|g\| ... }` | `Organization.within_each! { \|tenant\| ... }` |
 | `Hotel.checkin(x)` | `Lucid::Tenancy.set(tenant: x)` |
 | `Hotel.checkout` | `Lucid::Tenancy.set(tenant: nil)` |
 | `Hotel.current`, `Current.organization` | `Lucid::Tenancy.current` |

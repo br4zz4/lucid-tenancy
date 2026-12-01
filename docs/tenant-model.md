@@ -50,6 +50,16 @@ organization.drop
 
 These are shortcuts for `Lucid::Tenancy.provision(organization)` and `Lucid::Tenancy.drop(organization)`. See [Provisioning](provisioning.md).
 
+## Entering tenants
+
+```ruby
+organization.within { Student.count }
+Organization.within_each { |tenant| Student.count }
+Organization.within_each! { |tenant| Student.count }
+```
+
+`within` runs the block in the schema of that tenant. `within_each` visits every tenant of the current scope and keeps going when one fails, returning the failures; `within_each!` stops at the first failure and raises it. See [Switching tenants](switching.md#entering-tenants).
+
 ## Finding a tenant
 
 `with(tenant:)` and `set(tenant:)` accept a tenant or its identifier. An identifier is looked up with `find_by(tenant_identifier => identifier.to_s)` and raises `Lucid::Tenancy::Error::TenantNotFound` if nothing matches.

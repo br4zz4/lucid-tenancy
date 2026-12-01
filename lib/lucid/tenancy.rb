@@ -14,7 +14,6 @@ require "lucid/tenancy/schema"
 require "lucid/tenancy/template"
 require "lucid/tenancy/tenant"
 require "lucid/tenancy/provisioner"
-require "lucid/tenancy/collection"
 require "lucid/tenancy/migration"
 require "lucid/tenancy/migrator"
 require "lucid/tenancy/health"
@@ -41,8 +40,6 @@ module Lucid
   #   Lucid::Tenancy.with(tenant: school) { Student.count }
   #   Lucid::Tenancy.shared { Organization.count }
   module Tenancy
-    extend Collection
-
     class << self
       # @return [Lucid::Tenancy::Configuration]
       def configuration

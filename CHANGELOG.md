@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.5.0
+
+- Breaking: `Lucid::Tenancy` is no longer `Enumerable`; `each`, `map`, `find`, `select`, `first`, `count`, `size`, `to_a` and the rest are gone from it, and `Lucid::Tenancy::Collection` is removed.
+- `Lucid::Tenancy.tenants` returns the tenant model's relation (no order, never switches schema).
+- `tenant.within { }` runs a block in that tenant's schema.
+- `Organization.within_each { }` runs the block inside each tenant (primary key order, scope respected, `batch_size:`, `start:`, `finish:`), logs the failures and keeps going, and returns `{tenant => exception}`.
+- `Organization.within_each! { }` does the same but stops at the first failure and raises it. Both return a scope-preserving Enumerator without a block.
+- Migrations and `lucid:tenancy:baseline` read the tenant list through `tenants`, without switching schema per tenant.
+
+Upgrading from 0.4.0:
+
+| 0.4.0 | 0.5.0 |
+|---|---|
+| `Lucid::Tenancy.each { \|t\| ... }` | `Organization.within_each! { \|t\| ... }` (stops on error, as before) or `within_each` (keeps going and returns the failures) |
+| `Lucid::Tenancy.map/select/find { ... }` | `Organization.within_each!.map/select/find { ... }` |
+| `Lucid::Tenancy.to_a` / `.count` / `.size` | `Lucid::Tenancy.tenants.to_a` / `.count` / `.size` |
+| `Lucid::Tenancy.with(tenant: org) { }` | unchanged; `org.within { }` is the shortcut |
+
 ## 0.4.0
 
 - `Lucid::Tenancy.health(tenant)` returns a `Health` of the tenant schema against the template: `provisioned?`, `missing_tables`, `extra_tables`, `column_drift` (table, column, expected and actual type), `pending_versions` and `ok?`. It reads the catalog only.

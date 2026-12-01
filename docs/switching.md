@@ -40,17 +40,30 @@ Lucid::Tenancy.current_scope   # => :tenant or :shared
 
 `current` is the tenant record, or `nil` in the shared schema. The state is per thread and per fiber.
 
-## Enumerable
+## Entering tenants
 
-`Lucid::Tenancy` is Enumerable over the tenants. The block of each element runs inside that tenant.
+`Lucid::Tenancy.tenants` is the tenant model's relation (`tenant_class.all`): no order, and reading it never switches schema. Its `each` is Active Record's, so it only walks the records.
 
 ```ruby
-Lucid::Tenancy.each { |tenant| Student.count }
-Lucid::Tenancy.map { |tenant| [tenant.subdomain, Student.count] }.to_h
-Lucid::Tenancy.find { |tenant| Student.exists?(name: "Ana") }
+Lucid::Tenancy.tenants.where(active: true).to_a
 ```
 
-The previous schema is restored afterwards. `count`, `size` and `to_a` read the tenant list from the shared schema and do not switch.
+To run code inside tenants, use the tenant model:
+
+```ruby
+organization.within { Student.count }                    # same as Lucid::Tenancy.with(tenant: organization)
+
+Organization.within_each { |tenant| Student.count }      # keeps going when a tenant fails
+Organization.within_each! { |tenant| Student.count }     # stops at the first failure and raises it
+Organization.where(active: true).within_each(batch_size: 100) { |tenant| ... }
+Organization.within_each!.map { |tenant| [tenant.subdomain, Student.count] }.to_h
+```
+
+`within_each` and `within_each!` load the tenants with `find_each` (primary key order, in batches; `batch_size:`, `start:` and `finish:` are accepted) and respect the scope of the relation they are called on. The block runs in the schema of each tenant, `Lucid::Tenancy.current` is that tenant, and the previous schema is restored afterwards, even on error.
+
+`within_each` rescues `StandardError` per tenant, logs it at `error` level and moves on. It returns a Hash of tenant to exception, empty when nothing failed. `Interrupt` and other non-`StandardError` exceptions still propagate. `within_each!` returns `nil` and raises the original exception of the first failure; the next tenants do not run.
+
+Without a block both return an Enumerator that keeps the scope and runs the block of `map`, `select` and `find` inside each tenant. With `within_each`, a tenant that fails is left out of the result.
 
 ## Shared and tenant tables
 
