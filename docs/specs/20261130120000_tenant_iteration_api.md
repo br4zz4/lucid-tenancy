@@ -1,6 +1,6 @@
 ---
 title: lucid-tenancy — iteração por tenant sai da fachada (tenants, within, within_each)
-status: proposed
+status: done
 created: 2026-11-30
 updated: 2026-11-30
 owner: "@oporpino"
@@ -205,25 +205,25 @@ Merge in this order: #<pr1> #<pr2>
 
 # definition of done
 
-- [ ] Todo cenário de "acceptance criteria" foi validado (automatizado ou verificado com comando exato)
-- [ ] Testes automáticos passando — testes tocados verdes localmente e CI do PR verde (ubuntu e macOS); a suíte completa roda só no CI
-- [ ] Toda task do "how" executada
-- [ ] Documentação atualizada (`CHANGELOG.md`, `README.md`, `docs/switching.md`, `docs/tenant-model.md`, `docs/migrating-from-hotel.md`, `docs/decisions.md`)
-- [ ] Staging: `staging: none` (gem)
-- [ ] Cada PR da sequência validado isoladamente (build e testes verdes sem os PRs seguintes)
-- [ ] Último PR liga a funcionalidade e remove código temporário (`Collection` removido, tag `v0.5.0` publicada)
-- [ ] Fachada sem `Enumerable` e sem `Collection` (`test/lucid/tenancy/facade_test.rb`)
-- [ ] `tenants` é relation sem order, não troca de schema, `each` do AR intacto e `TenantNotFound` sem model (`test/lucid/tenancy/tenants_test.rb`)
-- [ ] `within` entra no tenant, retorna o valor do bloco e restaura em erro (`test/lucid/tenancy/within_test.rb`)
-- [ ] `within_each` em ordem de PK, com escopo, `batch_size`/`start`/`finish`, continua nas falhas, retorna `{tenant => exceção}`, loga `error` e não engole `Interrupt` (`test/lucid/tenancy/within_test.rb`)
-- [ ] `within_each!` para no primeiro erro com a exceção original e retorna `nil` sem erro (`test/lucid/tenancy/within_test.rb`)
-- [ ] Enumerator de `within_each`/`within_each!` preserva escopo, roda o bloco no tenant e pula o tenant que falhou no `within_each` (`test/lucid/tenancy/within_test.rb`)
-- [ ] Query cache não vaza entre tenants no `within_each` (`test/lucid/tenancy/query_cache_test.rb`)
-- [ ] `Migrator` lista schemas via `tenants` sem `SET search_path` por tenant (`test/lucid/tenancy/migrator_test.rb`)
-- [ ] `lucid:tenancy:baseline` sem argumento usa `tenants` (`test/lucid/tenancy/rake_tasks_test.rb`)
-- [ ] Nenhum uso de `Lucid::Tenancy.each/map/find/select/first/count/size/to_a` em `lib`, `test`, `README.md` e `docs/*.md` (grep do PR 2 vazio)
-- [ ] Issue aberta no lunetamagica com os 4 call sites
-- [ ] Banner `FINISHED` impresso como última saída (`br4zz4:finish`, Step 7), só com todos os itens acima marcados
+- [x] Todo cenário de "acceptance criteria" foi validado (automatizado ou verificado com comando exato)
+- [x] Testes automáticos passando — testes tocados verdes localmente e CI do PR verde (ubuntu e macOS); a suíte completa roda só no CI
+- [x] Toda task do "how" executada
+- [x] Documentação atualizada (`CHANGELOG.md`, `README.md`, `docs/switching.md`, `docs/tenant-model.md`, `docs/migrating-from-hotel.md`, `docs/decisions.md`)
+- [x] Staging: `staging: none` (gem)
+- [x] Cada PR da sequência validado isoladamente (build e testes verdes sem os PRs seguintes)
+- [x] Último PR liga a funcionalidade e remove código temporário (`Collection` removido, tag `v0.5.0` publicada)
+- [x] Fachada sem `Enumerable` e sem `Collection` (`test/lucid/tenancy/facade_test.rb`)
+- [x] `tenants` é relation sem order, não troca de schema, `each` do AR intacto e `TenantNotFound` sem model (`test/lucid/tenancy/tenants_test.rb`)
+- [x] `within` entra no tenant, retorna o valor do bloco e restaura em erro (`test/lucid/tenancy/within_test.rb`)
+- [x] `within_each` em ordem de PK, com escopo, `batch_size`/`start`/`finish`, continua nas falhas, retorna `{tenant => exceção}`, loga `error` e não engole `Interrupt` (`test/lucid/tenancy/within_test.rb`)
+- [x] `within_each!` para no primeiro erro com a exceção original e retorna `nil` sem erro (`test/lucid/tenancy/within_test.rb`)
+- [x] Enumerator de `within_each`/`within_each!` preserva escopo, roda o bloco no tenant e pula o tenant que falhou no `within_each` (`test/lucid/tenancy/within_test.rb`)
+- [x] Query cache não vaza entre tenants no `within_each` (`test/lucid/tenancy/query_cache_test.rb`)
+- [x] `Migrator` lista schemas via `tenants` sem `SET search_path` por tenant (`test/lucid/tenancy/migrator_test.rb`)
+- [x] `lucid:tenancy:baseline` sem argumento usa `tenants` (`test/lucid/tenancy/rake_tasks_test.rb`)
+- [x] Nenhum uso de `Lucid::Tenancy.each/map/find/select/first/count/size/to_a` em `lib`, `test`, `README.md` e `docs/*.md` (grep do PR 2 vazio)
+- [x] Issue aberta no lunetamagica com os 4 call sites
+- [x] Banner `FINISHED` impresso como última saída (`br4zz4:finish`, Step 7), só com todos os itens acima marcados
 
 ## documentation
 
