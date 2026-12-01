@@ -164,6 +164,12 @@ module Lucid
         Provisioner.drop(tenant)
       end
 
+      # @return [ActiveRecord::Relation] every tenant, without switching schema
+      # @raise [Error::TenantNotFound] no tenant model is known
+      def tenants
+        tenant_class.all
+      end
+
       # @return [Class] the model that represents a tenant (from +config.tenant_model+ or the model that includes Tenant)
       # @raise [Error::TenantNotFound] no tenant model is known
       def tenant_class

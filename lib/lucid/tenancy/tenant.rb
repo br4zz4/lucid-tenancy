@@ -30,6 +30,42 @@ module Lucid
           @tenant_identifier || Lucid::Tenancy.configuration.tenant_identifier
         end
 
+        # Runs the block inside each tenant of the current scope, in primary key order, and keeps going when
+        # one fails: the failures are logged and returned.
+        #
+        # @param batch_size [Integer]
+        # @param start [Integer, nil]
+        # @param finish [Integer, nil]
+        # @yieldparam tenant [Object] the tenant, which is also +Lucid::Tenancy.current+ during the block
+        # @return [Hash{Object => StandardError}] the failures by tenant (empty when none failed); without a
+        #   block, an +Enumerator+ that skips the tenants that fail
+        def within_each(batch_size: 1000, start: nil, finish: nil, &block)
+          relation = all
+          return relation.enum_for(:within_each, batch_size: batch_size, start: start, finish: finish) unless block
+
+          failures = {}
+          relation.find_each(batch_size: batch_size, start: start, finish: finish) do |tenant|
+            Lucid::Tenancy.with(tenant: tenant) { block.call(tenant) }
+          rescue StandardError => error
+            failures[tenant] = error
+            ActiveRecord::Base.logger&.error("lucid-tenancy: tenant #{tenant.tenant_identifier} failed: #{error.class}: #{error.message}")
+          end
+          failures
+        end
+
+        # Same as {within_each}, but stops at the first failure and raises its exception.
+        #
+        # @return [nil] without a block, an +Enumerator+
+        def within_each!(batch_size: 1000, start: nil, finish: nil, &block)
+          relation = all
+          return relation.enum_for(:within_each!, batch_size: batch_size, start: start, finish: finish) unless block
+
+          relation.find_each(batch_size: batch_size, start: start, finish: finish) do |tenant|
+            Lucid::Tenancy.with(tenant: tenant) { block.call(tenant) }
+          end
+          nil
+        end
+
         # @api private
         def find_by_tenancy_identifier(identifier)
           find_by(tenant_identifier => identifier.to_s)
@@ -45,6 +81,13 @@ module Lucid
       # @raise [Error::InvalidIdentifier, Error::ReservedIdentifier]
       def schema_name
         Identifier.schema_for(self[self.class.tenant_identifier])
+      end
+
+      # Runs the block in the schema of this tenant and restores the previous one afterwards.
+      #
+      # @return the value of the block
+      def within(&block)
+        Lucid::Tenancy.with(tenant: self, &block)
       end
 
       # Creates the schema of this tenant from the template dump.

@@ -422,6 +422,42 @@ class MigratorTest < MigrationTenancyTest
     assert_equal [20260101000002], context.migrations.map(&:version)
   end
 
+  def test_listing_schemas_does_not_switch_search_path_per_tenant
+    # arrange
+    provision_all("alfa", "beta", "gama")
+    write_migration("20260101000001", "add_nickname", mode: :tenant, body: ADD_NICKNAME)
+    statements = []
+    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+      statements << payload[:sql] if payload[:sql].match?(/SET\s+search_path/i)
+    end
+
+    # act
+    migrator.pending(paths: [@migrations_dir])
+    ActiveSupport::Notifications.unsubscribe(subscriber)
+    switches = %w[tt_template alfa beta gama].to_h { |schema| [schema, statements.count { |sql| sql.include?(schema) }] }
+
+    # assert
+    assert_equal 1, switches["tt_template"]
+    %w[alfa beta gama].each { |schema| assert_equal switches["tt_template"], switches[schema], schema }
+    first_tenant = statements.index { |sql| sql.include?("alfa") }
+    assert_operator first_tenant, :>, statements.index { |sql| sql.include?("tt_template") }
+  end
+
+  def test_migrate_migrates_every_tenant_after_listing_via_tenants
+    # arrange
+    provision_all("alfa", "beta", "gama")
+    write_migration("20260101000001", "add_nickname", mode: :tenant, body: ADD_NICKNAME)
+
+    # act
+    migrate
+
+    # assert
+    %w[alfa beta gama tt_template].each do |schema|
+      assert_includes columns(schema, "students"), "nickname", schema
+      assert_includes versions(schema), "20260101000001", schema
+    end
+  end
+
   def test_migrate_restores_the_search_path
     # arrange
     provision_all("alfa")
