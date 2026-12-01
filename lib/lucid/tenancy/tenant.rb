@@ -55,7 +55,11 @@ module Lucid
 
         # Same as {within_each}, but stops at the first failure and raises its exception.
         #
-        # @return [nil] without a block, an +Enumerator+
+        # @param batch_size [Integer]
+        # @param start [Integer, nil]
+        # @param finish [Integer, nil]
+        # @yieldparam tenant [Object] the tenant, which is also +Lucid::Tenancy.current+ during the block
+        # @return [nil, Enumerator] +nil+ with a block, an +Enumerator+ without one
         def within_each!(batch_size: 1000, start: nil, finish: nil, &block)
           relation = all
           return relation.enum_for(:within_each!, batch_size: batch_size, start: start, finish: finish) unless block
