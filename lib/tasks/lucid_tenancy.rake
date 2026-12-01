@@ -25,7 +25,7 @@ namespace :lucid do
 
     desc "Creates the version table of a tenant schema that has none, marked in sync with the template"
     task :baseline, [:identifier] => "db:load_config" do |_task, args|
-      tenants = args[:identifier] ? [Lucid::Tenancy.send(:resolve, args[:identifier])] : Lucid::Tenancy.tenants.to_a
+      tenants = args[:identifier] ? [Lucid::Tenancy.send(:resolve, args[:identifier])] : Lucid::Tenancy.tenants.order(Lucid::Tenancy.tenant_class.primary_key).to_a
       tenants.each { |tenant| puts "baseline: #{Lucid::Tenancy.baseline(tenant)}" }
     end
 

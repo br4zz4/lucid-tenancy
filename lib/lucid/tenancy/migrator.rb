@@ -108,7 +108,7 @@ module Lucid
           Template.create! unless name
           schemas = []
           schemas << Template.schema if Template.exists?
-          schemas.concat(Lucid::Tenancy.tenants.map(&:schema_name).select { |schema| Schema.exists?(schema) }) if tenancy_model?
+          schemas.concat(Lucid::Tenancy.tenants.order(Lucid::Tenancy.tenant_class.primary_key).map(&:schema_name).select { |schema| Schema.exists?(schema) }) if tenancy_model?
           schemas.each do |schema|
             ensure_tables(schema) unless name
             Schema.with_path(schema) { yield context(paths, :tenant, pool), schema }
