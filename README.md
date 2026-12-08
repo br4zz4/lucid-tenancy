@@ -49,7 +49,7 @@ The generator creates `config/initializers/lucid_tenancy.rb` with every option a
 
 ## What you get
 
-The middleware reads the subdomain of each request, finds the tenant and runs the request in its schema. Models are tenant models unless they say `tenancy :shared`. Migrations must say which one they are, and `db:migrate` runs them in the shared schema once and in every tenant schema. `Lucid::Tenancy.provision(tenant)` creates the schema of a new tenant from a dump, inside a transaction.
+The middleware reads the subdomain of each request, finds the tenant and runs the request in its schema. Models are tenant models unless they say `tenancy :shared`. Migrations must say which one they are, and `db:migrate` runs them in the shared schema once and in every tenant schema. `Lucid::Tenancy.provision(tenant)` creates the schema of a new tenant from a dump, inside a transaction, and `Lucid::Tenancy.rename(tenant, to:)` changes its identifier and renames its schema without losing a row (see [Renaming a tenant](docs/provisioning.md#renaming-a-tenant)).
 
 Tenant identifiers become schema names, so they are validated, always quoted, and names like `public` or `pg_catalog` are refused.
 
