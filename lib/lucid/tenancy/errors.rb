@@ -14,6 +14,12 @@ module Lucid
       # The tenant schema already exists.
       class AlreadyProvisioned < Error; end
 
+      # Another tenant already uses the identifier given to a rename.
+      class IdentifierTaken < Error; end
+
+      # A tenant cannot be renamed while its schema is the active one.
+      class TenantActive < Error; end
+
       # A migration did not declare +tenancy :tenant+ or +tenancy :shared+.
       class MissingTenancyDeclaration < Error; end
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+- `Lucid::Tenancy.rename(tenant, to:)` and `tenant.rename(to:)` rename the identifier and the schema in one transaction (`ALTER SCHEMA ... RENAME TO`), keeping every row.
+- New errors `Error::IdentifierTaken` and `Error::TenantActive`; `Error::AlreadyProvisioned` is also raised when the target schema exists.
+- Enqueued jobs keep the old identifier: drain or re-enqueue them after a rename.
+
 ## 0.5.0
 
 - Breaking: `Lucid::Tenancy` is no longer `Enumerable`; `each`, `map`, `find`, `select`, `first`, `count`, `size`, `to_a` and the rest are gone from it, and `Lucid::Tenancy::Collection` is removed.

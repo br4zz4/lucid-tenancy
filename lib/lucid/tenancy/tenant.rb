@@ -99,6 +99,11 @@ module Lucid
         Lucid::Tenancy.provision(self)
       end
 
+      # Renames the identifier of this tenant and its schema, keeping every row.
+      def rename(to:)
+        Lucid::Tenancy.rename(self, to: to)
+      end
+
       # Drops the schema of this tenant and everything in it.
       def drop
         Lucid::Tenancy.drop(self)

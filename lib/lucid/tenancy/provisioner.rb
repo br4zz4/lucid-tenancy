@@ -33,6 +33,44 @@ module Lucid
         tenant
       end
 
+      def rename(tenant, to:)
+        attribute = tenant.class.tenant_identifier
+        return tenant if to.to_s == tenant[attribute].to_s
+
+        target = Identifier.schema_for(to)
+        source = tenant.schema_name
+        raise Error::TenantActive, "tenant #{tenant[attribute].inspect} is the active tenant" if active?(tenant, source)
+        raise Error::IdentifierTaken, "#{to.inspect} is already used by another tenant" if taken?(tenant, attribute, to, target)
+        raise Error::NotProvisioned, "schema #{source.inspect} does not exist" unless Schema.exists?(source)
+        raise Error::AlreadyProvisioned, "schema #{target.inspect} already exists" if target != source && Schema.exists?(target)
+
+        persist_rename(tenant, attribute, to.to_s, source, target)
+        Schema.connection.clear_query_cache
+        tenant
+      end
+
+      def persist_rename(tenant, attribute, identifier, source, target)
+        Schema.connection.transaction(requires_new: true) do
+          Schema.rename(source, target) unless target == source
+          updated = tenant.class.unscoped.where(tenant.class.primary_key => tenant.id).update_all(attribute => identifier)
+          raise Error::TenantNotFound, "tenant #{tenant.id.inspect} no longer exists" unless updated == 1
+        end
+        tenant[attribute] = identifier
+        tenant.send(:clear_attribute_change, attribute)
+      end
+
+      def active?(tenant, source)
+        current = Lucid::Tenancy.current
+        current == tenant || (current.respond_to?(:schema_name) && current.schema_name == source)
+      end
+
+      def taken?(tenant, attribute, identifier, target)
+        column = tenant.class.connection.quote_column_name(attribute)
+        others = tenant.class.unscoped.where.not(tenant.class.primary_key => tenant.id)
+        others.exists?(attribute => identifier) ||
+          others.exists?(["lower(replace(btrim(#{column}), '-', '_')) = ?", target])
+      end
+
       def load_dump(path)
         previous = ActiveRecord::Migration.verbose
         ActiveRecord::Migration.verbose = false
