@@ -33,6 +33,27 @@ module Lucid
         tenant
       end
 
+      def rename(tenant, to:)
+        attribute = tenant.class.tenant_identifier
+        return tenant if to.to_s == tenant[attribute].to_s
+
+        target = Identifier.schema_for(to)
+        raise Error::TenantActive, "tenant #{tenant[attribute].inspect} is the active tenant" if Lucid::Tenancy.current == tenant
+        raise Error::IdentifierTaken, "#{to.inspect} is already used by another tenant" if taken?(tenant, attribute, to)
+        raise Error::AlreadyProvisioned, "schema #{target.inspect} already exists" if Schema.exists?(target)
+
+        Schema.connection.transaction(requires_new: true) do
+          Schema.rename(tenant.schema_name, target)
+          tenant.update_column(attribute, to.to_s)
+        end
+        Schema.connection.clear_query_cache
+        tenant
+      end
+
+      def taken?(tenant, attribute, identifier)
+        tenant.class.where.not(id: tenant.id).exists?(attribute => identifier.to_s)
+      end
+
       def load_dump(path)
         previous = ActiveRecord::Migration.verbose
         ActiveRecord::Migration.verbose = false

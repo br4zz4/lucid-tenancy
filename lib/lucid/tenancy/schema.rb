@@ -16,6 +16,10 @@ module Lucid
         connection.execute("CREATE SCHEMA #{connection.quote_schema_name(schema)}")
       end
 
+      def rename(from, to)
+        connection.execute("ALTER SCHEMA #{connection.quote_schema_name(from)} RENAME TO #{connection.quote_schema_name(to)}")
+      end
+
       def drop(schema)
         connection.execute("DROP SCHEMA #{connection.quote_schema_name(schema)} CASCADE")
       end

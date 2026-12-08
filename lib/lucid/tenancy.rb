@@ -156,6 +156,16 @@ module Lucid
         Schema.exists?(tenant.schema_name)
       end
 
+      # Renames the identifier of +tenant+ and its schema in one transaction, keeping every row.
+      #
+      # @raise [Error::InvalidIdentifier, Error::ReservedIdentifier] +to+ is not a valid schema name
+      # @raise [Error::IdentifierTaken] another tenant already uses +to+
+      # @raise [Error::AlreadyProvisioned] a schema named like +to+ already exists
+      # @raise [Error::TenantActive] +tenant+ is the active tenant
+      def rename(tenant, to:)
+        Provisioner.rename(tenant, to: to)
+      end
+
       # Drops the schema of +tenant+ with everything in it.
       def drop(tenant)
         Provisioner.drop(tenant)
