@@ -9,12 +9,17 @@ class ActiveTenantsTest < MigrationTenancyTest
     super
     prepare_template
     connection.execute("ALTER TABLE public.tt_organizations ADD COLUMN active boolean NOT NULL DEFAULT true")
-    Lucid::Tenancy.configure do |config|
-      config.base_domain = "app.test"
-      config.trusted_proxies = ["127.0.0.1"]
-    end
+    ActiveRecord::Base.connection_pool.schema_cache.clear!
+    @klass.reset_column_information
+    Lucid::Tenancy.configuration.base_domain = "app.test"
+    Lucid::Tenancy.configuration.trusted_proxies = ["127.0.0.1"]
     @alfa, @beta, @gama = provision_all("alfa", "beta", "gama")
     @beta.update_columns(active: false)
+  end
+
+  def teardown
+    super
+    ActiveRecord::Base.connection_pool.schema_cache.clear!
   end
 
   def use_active_scope
