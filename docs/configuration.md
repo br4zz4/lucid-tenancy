@@ -28,6 +28,8 @@ end
 | `resolver` | `nil` | Callable `request -> identifier`. Replaces the subdomain rule. |
 | `shared_paths` | `[]` | Path prefixes served without a tenant, matched on a path boundary. |
 | `on_missing_tenant` | 404 Rack app | Rack app answering when the host names an unknown tenant. |
+| `active_scope` | `nil` | `->(relation) { relation.where(...) }` that narrows the tenants to the active ones; `nil` makes every tenant active. |
+| `on_inactive_tenant` | as `on_missing_tenant` | `->(env, tenant) { rack_response }` answering when the host names a tenant that exists but is not active. |
 | `trusted_proxies` | `[]` | Proxies whose `X-Forwarded-Host` is trusted. |
 | `reserved_identifiers` | `[]` | Strings or regexps that can never be a tenant, besides `public`, `information_schema`, `pg_*`, the template and the shared schema. |
 

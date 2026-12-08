@@ -58,7 +58,7 @@ Organization.within_each { |tenant| Student.count }
 Organization.within_each! { |tenant| Student.count }
 ```
 
-`within` runs the block in the schema of that tenant. `within_each` visits every tenant of the current scope and keeps going when one fails, returning the failures; `within_each!` stops at the first failure and raises it. See [Switching tenants](switching.md#entering-tenants).
+`within` runs the block in the schema of that tenant. `within_each` visits every active tenant of the current scope and keeps going when one fails, returning the failures; `within_each!` stops at the first failure and raises it. Both skip the tenants that `config.active_scope` leaves out unless called with `include_inactive: true`; `Organization.active` and `Lucid::Tenancy.active?(tenant)` expose the same rule. See [Switching tenants](switching.md#entering-tenants).
 
 ## Finding a tenant
 

@@ -30,18 +30,26 @@ module Lucid
           @tenant_identifier || Lucid::Tenancy.configuration.tenant_identifier
         end
 
-        # Runs the block inside each tenant of the current scope, in primary key order, and keeps going when
+        # @return [ActiveRecord::Relation] the tenants of the current scope that are active (see +config.active_scope+);
+        #   every tenant when no scope is configured
+        def active
+          scope = Lucid::Tenancy.configuration.active_scope
+          scope ? scope.call(all) : all
+        end
+
+        # Runs the block inside each active tenant of the current scope, in primary key order, and keeps going when
         # one fails: the failures are logged and returned.
         #
         # @param batch_size [Integer]
         # @param start [Integer, nil]
         # @param finish [Integer, nil]
+        # @param include_inactive [Boolean] also visit the tenants that are not active
         # @yieldparam tenant [Object] the tenant, which is also +Lucid::Tenancy.current+ during the block
         # @return [Hash{Object => StandardError}] the failures by tenant (empty when none failed); without a
         #   block, an +Enumerator+ that skips the tenants that fail
-        def within_each(batch_size: 1000, start: nil, finish: nil, &block)
-          relation = all
-          return relation.enum_for(:within_each, batch_size: batch_size, start: start, finish: finish) unless block
+        def within_each(batch_size: 1000, start: nil, finish: nil, include_inactive: false, &block)
+          relation = include_inactive ? all : active
+          return relation.enum_for(:within_each, batch_size: batch_size, start: start, finish: finish, include_inactive: true) unless block
 
           failures = {}
           relation.find_each(batch_size: batch_size, start: start, finish: finish) do |tenant|
@@ -58,11 +66,12 @@ module Lucid
         # @param batch_size [Integer]
         # @param start [Integer, nil]
         # @param finish [Integer, nil]
+        # @param include_inactive [Boolean] also visit the tenants that are not active
         # @yieldparam tenant [Object] the tenant, which is also +Lucid::Tenancy.current+ during the block
         # @return [nil, Enumerator] +nil+ with a block, an +Enumerator+ without one
-        def within_each!(batch_size: 1000, start: nil, finish: nil, &block)
-          relation = all
-          return relation.enum_for(:within_each!, batch_size: batch_size, start: start, finish: finish) unless block
+        def within_each!(batch_size: 1000, start: nil, finish: nil, include_inactive: false, &block)
+          relation = include_inactive ? all : active
+          return relation.enum_for(:within_each!, batch_size: batch_size, start: start, finish: finish, include_inactive: true) unless block
 
           relation.find_each(batch_size: batch_size, start: start, finish: finish) do |tenant|
             Lucid::Tenancy.with(tenant: tenant) { block.call(tenant) }

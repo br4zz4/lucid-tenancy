@@ -171,7 +171,14 @@ module Lucid
         Provisioner.drop(tenant)
       end
 
-      # @return [ActiveRecord::Relation] every tenant, without switching schema
+      # @return [Boolean] whether +tenant+ is active: always, unless +config.active_scope+ says otherwise
+      def active?(tenant)
+        return true unless configuration.active_scope
+
+        tenant_class.active.exists?(tenant.id)
+      end
+
+      # @return [ActiveRecord::Relation] every tenant (active or not), without switching schema
       # @raise [Error::TenantNotFound] no tenant model is known
       def tenants
         tenant_class.all
