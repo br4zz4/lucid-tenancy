@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+- Active tenants: `config.active_scope` (`->(relation) { relation.where(...) }`, default `nil`: every tenant is active) defines which tenants are active. `Tenant.active` returns them and `Lucid::Tenancy.active?(tenant)` answers for one.
+- `within_each` and `within_each!` now visit only the active tenants; `include_inactive: true` visits all of them.
+- `config.on_inactive_tenant` (`->(env, tenant) { rack_response }`) answers a request whose tenant exists but is not active; by default it answers as `on_missing_tenant`. An inactive tenant is never set as the current one.
+- `Lucid::Tenancy.tenants`, `Lucid::Tenancy.with(tenant:)` and the migrator keep covering every tenant, active or not.
+
 ## 0.6.0
 
 - `Lucid::Tenancy.rename(tenant, to:)` and `tenant.rename(to:)` rename the identifier and the schema in one transaction (`ALTER SCHEMA ... RENAME TO`), keeping every row.

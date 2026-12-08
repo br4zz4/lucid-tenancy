@@ -28,6 +28,11 @@ module Lucid
       attr_accessor :shared_paths
       # @return [#call] Rack app answering when the host names a tenant that does not exist
       attr_accessor :on_missing_tenant
+      # @return [#call, nil] relation -> relation of the active tenants; +nil+ makes every tenant active
+      attr_accessor :active_scope
+      # @return [#call] (env, tenant) -> Rack response, answering when the host names a tenant that exists but is not active;
+      #   by default it answers as +on_missing_tenant+
+      attr_writer :on_inactive_tenant
       # @return [Array<String, IPAddr>] proxies whose X-Forwarded-Host is trusted
       attr_accessor :trusted_proxies
       # @return [Array<String, Regexp>] identifiers that can never be a tenant, besides the built-in ones
@@ -50,6 +55,10 @@ module Lucid
         @tenant_identifier_explicit
       end
 
+      def on_inactive_tenant
+        @on_inactive_tenant || ->(env, _tenant) { on_missing_tenant.call(env) }
+      end
+
       def tenant_schema_path
         @tenant_schema_path || (defined?(Rails) && Rails.respond_to?(:root) && Rails.root ? Rails.root.join("db/tenant_schema.rb").to_s : "db/tenant_schema.rb")
       end
@@ -69,6 +78,8 @@ module Lucid
         @on_missing_tenant = ->(_env) { [404, { "content-type" => "text/plain" }, ["Not Found"]] }
         @trusted_proxies = []
         @after_provision = nil
+        @active_scope = nil
+        @on_inactive_tenant = nil
         @tenant_schema_path = nil
         @tenant_identifier_explicit = false
       end

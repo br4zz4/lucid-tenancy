@@ -29,7 +29,7 @@ A resolver replaces that rule. It receives the Rack request and returns an ident
 config.resolver = ->(request) { request.get_header("HTTP_X_TENANT") }
 ```
 
-The identifier is looked up in the tenant model. A request with an identifier but no tenant is answered by `on_missing_tenant`, a Rack app that returns 404 by default.
+The identifier is looked up in the tenant model. A request with an identifier but no tenant is answered by `on_missing_tenant`, a Rack app that returns 404 by default. A tenant that exists but is not active (see `config.active_scope`) is answered by `on_inactive_tenant`, called with `(env, tenant)`; by default it answers as `on_missing_tenant`, and the tenant is never made the current one.
 
 ```ruby
 config.on_missing_tenant = ->(env) { [302, { "location" => "/landing" }, []] }
