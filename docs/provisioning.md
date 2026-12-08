@@ -46,6 +46,8 @@ This runs `ALTER SCHEMA ... RENAME TO` and updates the identifier column in one 
 
 It raises `Error::IdentifierTaken` when another tenant uses the identifier, `Error::AlreadyProvisioned` when a schema with that name already exists, and `Error::TenantActive` when called inside the tenant being renamed. Plain `update` of the identifier stays blocked.
 
+Uniqueness is checked against the schema the identifier derives (`escola-magica` and `escola_magica` collide), but keep a unique index on the identifier column: it is what closes the race between two concurrent renames. Renaming to an identifier that derives the same schema (`escola-magica` to `escola_magica`) only updates the column. Other threads or connections that already switched to the old schema fail until they switch again. Call `rename` outside an outer transaction you may roll back: the schema rename is undone with it, but the in-memory tenant is not.
+
 The gem does not know about DNS, certificates or allowed hosts: the app moves them. Jobs already enqueued carry the old identifier and will not find the tenant afterwards, so drain or re-enqueue them. Open Action Cable connections reconnect through the new host.
 
 ## What the dump does not represent
