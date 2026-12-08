@@ -164,7 +164,14 @@ class RenameTest < TenancyTest
     alfa = build_provisioned("alfa")
     seed_students("alfa")
     @test_schemas << "beta"
-    alfa.define_singleton_method(:update_column) { |*| raise ActiveRecord::StatementInvalid, "boom" }
+    connection.execute(<<~SQL)
+      CREATE FUNCTION tt_reject_beta() RETURNS trigger AS $$
+      BEGIN
+        IF NEW.subdomain = 'beta' THEN RAISE EXCEPTION 'rejected'; END IF;
+        RETURN NEW;
+      END $$ LANGUAGE plpgsql
+    SQL
+    connection.execute("CREATE TRIGGER tt_reject_beta BEFORE UPDATE ON tt_organizations FOR EACH ROW EXECUTE FUNCTION tt_reject_beta()")
 
     # act
     assert_raises(ActiveRecord::StatementInvalid) { Lucid::Tenancy.rename(alfa, to: "beta") }
@@ -173,6 +180,130 @@ class RenameTest < TenancyTest
     assert schema_exists?("alfa")
     refute schema_exists?("beta")
     assert_equal %w[Ana Bia Caio], student_names("alfa")
+    assert_equal "alfa", @klass.find(alfa.id).subdomain
+    assert_equal "alfa", alfa.subdomain
+    assert_equal "alfa", alfa.schema_name
+  ensure
+    connection.execute("DROP FUNCTION IF EXISTS tt_reject_beta() CASCADE")
+  end
+
+  def test_rename_to_identifier_deriving_the_schema_of_another_tenant_raises_identifier_taken
+    # arrange
+    alfa = build_provisioned("alfa")
+    build_provisioned("escola_magica")
+
+    # act
+    assert_raises(Error::IdentifierTaken) { Lucid::Tenancy.rename(alfa, to: "escola-magica") }
+
+    # assert
+    assert schema_exists?("alfa")
+    assert_equal "alfa", @klass.find(alfa.id).subdomain
+  end
+
+  def test_rename_to_identifier_deriving_the_schema_of_an_unprovisioned_tenant_raises_identifier_taken
+    # arrange
+    alfa = build_provisioned("alfa")
+    @klass.create!(subdomain: "escola_magica")
+
+    # act
+    assert_raises(Error::IdentifierTaken) { Lucid::Tenancy.rename(alfa, to: "escola-magica") }
+
+    # assert
+    assert schema_exists?("alfa")
+    assert_equal "alfa", @klass.find(alfa.id).subdomain
+  end
+
+  def test_rename_to_identifier_differing_only_by_case_raises_identifier_taken
+    # arrange
+    beta = build_provisioned("beta")
+    build_provisioned("alfa")
+
+    # act
+    assert_raises(Error::IdentifierTaken) { Lucid::Tenancy.rename(beta, to: "Alfa") }
+
+    # assert
+    assert schema_exists?("beta")
+    assert_equal "beta", @klass.find(beta.id).subdomain
+  end
+
+  def test_rename_to_identifier_deriving_the_same_schema_only_updates_the_column
+    # arrange
+    tenant = build_provisioned("escola-magica")
+    @test_schemas << "escola_magica"
+    seed_students("escola_magica")
+
+    # act
+    statements = captured_alter_statements { Lucid::Tenancy.rename(tenant, to: "escola_magica") }
+
+    # assert
+    assert_empty statements
+    assert_equal "escola_magica", tenant.subdomain
+    assert_equal "escola_magica", @klass.find(tenant.id).subdomain
+    assert_equal "escola_magica", tenant.schema_name
+    assert schema_exists?("escola_magica")
+    assert_equal %w[Ana Bia Caio], student_names("escola_magica")
+  end
+
+  def test_rename_of_unprovisioned_tenant_raises_not_provisioned
+    # arrange
+    alfa = @klass.create!(subdomain: "alfa")
+    @test_schemas << "beta"
+
+    # act
+    assert_raises(Error::NotProvisioned) { Lucid::Tenancy.rename(alfa, to: "beta") }
+
+    # assert
+    refute schema_exists?("alfa")
+    refute schema_exists?("beta")
+    assert_equal "alfa", @klass.find(alfa.id).subdomain
+  end
+
+  def test_rename_of_tenant_deleted_by_another_process_raises_tenant_not_found
+    # arrange
+    alfa = build_provisioned("alfa")
+    seed_students("alfa")
+    @test_schemas << "beta"
+    @klass.where(id: alfa.id).delete_all
+
+    # act
+    assert_raises(Error::TenantNotFound) { Lucid::Tenancy.rename(alfa, to: "beta") }
+
+    # assert
+    assert schema_exists?("alfa")
+    refute schema_exists?("beta")
+    assert_equal %w[Ana Bia Caio], student_names("alfa")
+    assert_equal "alfa", alfa.subdomain
+  end
+
+  def test_rename_raises_tenant_active_when_current_is_another_instance_of_the_same_record
+    # arrange
+    alfa = build_provisioned("alfa")
+    other_instance = @klass.find(alfa.id)
+
+    # act
+    Lucid::Tenancy.with(tenant: other_instance) do
+      assert_raises(Error::TenantActive) { Lucid::Tenancy.rename(alfa, to: "beta") }
+    end
+
+    # assert
+    assert schema_exists?("alfa")
+    refute schema_exists?("beta")
+    assert_equal "alfa", @klass.find(alfa.id).subdomain
+  end
+
+  def test_rename_raises_tenant_active_when_current_is_another_record_with_the_same_schema
+    # arrange
+    alfa = build_provisioned("alfa")
+    twin = @klass.create!(subdomain: "Alfa")
+
+    # act
+    Lucid::Tenancy.with(tenant: twin) do
+      assert_raises(Error::TenantActive) { Lucid::Tenancy.rename(alfa, to: "beta") }
+    end
+
+    # assert
+    assert schema_exists?("alfa")
+    refute schema_exists?("beta")
     assert_equal "alfa", @klass.find(alfa.id).subdomain
   end
 
