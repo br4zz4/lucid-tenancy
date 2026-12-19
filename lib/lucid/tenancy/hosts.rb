@@ -11,10 +11,26 @@ module Lucid
       # @example
       #   config.hosts = Lucid::Tenancy::Hosts.allowed
       #
-      # @return [Array<String>] +[".example.com"]+
-      # @raise [Lucid::Tenancy::Error::ConfigurationConflict] +base_domain+ is not set
+      # With +config.tenant_host_suffix+ set, it also allows the flat tenant hosts.
+      #
+      # @return [Array<String, Regexp>] +[".example.com"]+, plus +/\A[a-z0-9-]+-staging\.example\.com\z/+ with a suffix
+      # @raise [Lucid::Tenancy::Error::ConfigurationConflict] neither +base_domain+ nor +tenant_host_suffix+ is set
       def allowed
-        [".#{base_domain!}"]
+        suffix = tenant_host_suffix
+        return [".#{base_domain!}"] unless suffix
+
+        base = Lucid::Tenancy.configuration.base_domain
+        [*(".#{base}" if base.present?), /\A[a-z0-9-]+#{Regexp.escape(suffix).gsub("\\-", "-")}\z/]
+      end
+
+      # Host of a tenant: +"<identifier><tenant_host_suffix>"+, or +"<identifier>.<base_domain>"+ without a suffix.
+      #
+      # @param identifier [String] the tenant identifier
+      # @return [String] +"alfa.example.com"+
+      # @raise [Lucid::Tenancy::Error::ConfigurationConflict] +base_domain+ is not set and there is no suffix
+      def host_for(identifier)
+        suffix = tenant_host_suffix
+        suffix ? "#{identifier}#{suffix}" : "#{identifier}.#{base_domain!}"
       end
 
       # Value for +default_url_options+ of a tenant, built from the configured base domain only.
@@ -24,10 +40,15 @@ module Lucid
       # @return [Hash] +{ host: "alfa.example.com" }+, plus +:port+ when it is not standard
       # @raise [Lucid::Tenancy::Error::ConfigurationConflict] +base_domain+ is not set
       def url_options_for(tenant, port: nil)
-        options = { host: "#{tenant.tenant_identifier}.#{base_domain!}" }
+        options = { host: host_for(tenant.tenant_identifier) }
         number = port.presence&.to_i
         options[:port] = number if number && !STANDARD_PORTS.include?(number)
         options
+      end
+
+      # @api private
+      def tenant_host_suffix
+        Lucid::Tenancy.configuration.tenant_host_suffix.presence&.downcase
       end
 
       # @api private
