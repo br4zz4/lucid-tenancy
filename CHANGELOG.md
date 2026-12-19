@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+- `config.tenant_host_suffix` (default `nil`): tenants live at flat hosts `<identifier><suffix>` (e.g. `"-staging.example.com"` gives `alfa-staging.example.com`). The identifier cannot contain a dot, and with a suffix only those hosts resolve a tenant.
+- `Resolver.outside_base_domain?` accepts the flat hosts under `strict_base_domain`.
+- `Hosts.allowed` adds a regexp for the flat hosts, `Hosts.host_for(identifier)` is new, and `Hosts.url_options_for` uses it.
+- Without the option nothing changes.
+
 ## 0.7.0
 
 - Active tenants: `config.active_scope` (`->(relation) { relation.where(...) }`, default `nil`: every tenant is active) defines which tenants are active. `Tenant.active` returns them and `Lucid::Tenancy.active?(tenant)` answers for one.

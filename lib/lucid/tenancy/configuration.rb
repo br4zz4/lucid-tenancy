@@ -22,6 +22,9 @@ module Lucid
       attr_writer :tenant_schema_path
       # @return [String, nil] domain the tenants live under (tenants are its subdomains)
       attr_accessor :base_domain
+      # @return [String, nil] suffix of the flat tenant hosts, +"<identifier><suffix>"+ (e.g. +"-staging.example.com"+);
+      #   +nil+ keeps the tenants as subdomains of +base_domain+
+      attr_accessor :tenant_host_suffix
       # @return [#call, nil] request -> tenant identifier; default: the subdomain under +base_domain+
       attr_accessor :resolver
       # @return [Array<String>] path prefixes served without a tenant (matched on a path boundary)
@@ -73,6 +76,7 @@ module Lucid
         @strict_base_domain = false
         @allow_pooled_connection = false
         @base_domain = nil
+        @tenant_host_suffix = nil
         @resolver = nil
         @shared_paths = []
         @on_missing_tenant = ->(_env) { [404, { "content-type" => "text/plain" }, ["Not Found"]] }

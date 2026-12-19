@@ -21,6 +21,8 @@ module Lucid
         return false unless config.strict_base_domain && config.base_domain.present?
 
         name = host.to_s.split(":").first.to_s.downcase
+        return false if flat_identifier(name, config.tenant_host_suffix)
+
         base = config.base_domain.downcase
         name != base && !name.end_with?(".#{base}")
       end
@@ -32,15 +34,28 @@ module Lucid
         Lucid::Tenancy.configuration.ignored_identifiers.map { |ignored| ignored.to_s.downcase }.include?(identifier.to_s.downcase)
       end
 
-      # @return [String, nil] the part of +host+ before +config.base_domain+
+      # @return [String, nil] the part of +host+ before +config.tenant_host_suffix+ when it is set (the identifier has no dot),
+      #   otherwise before +config.base_domain+
       def subdomain(host)
-        base = Lucid::Tenancy.configuration.base_domain
-        return nil if host.blank? || base.blank?
+        config = Lucid::Tenancy.configuration
+        return nil if host.blank?
+        return flat_identifier(host.split(":").first.downcase, config.tenant_host_suffix) if config.tenant_host_suffix.present?
+
+        base = config.base_domain
+        return nil if base.blank?
 
         host = host.split(":").first.downcase
         return nil unless host.end_with?(".#{base.downcase}")
 
         host.delete_suffix(".#{base.downcase}").presence
+      end
+
+      # @api private
+      def flat_identifier(name, suffix)
+        return nil if suffix.blank? || !name.end_with?(suffix.downcase)
+
+        identifier = name.delete_suffix(suffix.downcase)
+        identifier.presence unless identifier.include?(".")
       end
 
       # The host of the request. X-Forwarded-Host is used only when the request comes from a trusted proxy.

@@ -24,3 +24,14 @@ end
 ```
 
 Returns `{ host: "alfa.example.com" }`, plus `port:` when it is not blank, 80 or 443. The tenant must respond to `tenant_identifier` (models including `Lucid::Tenancy::Tenant` do). Without `base_domain` it raises `ConfigurationConflict`.
+
+## Flat hosts with `tenant_host_suffix`
+
+```ruby
+Lucid::Tenancy.configure { |config| config.tenant_host_suffix = "-staging.example.com" }
+
+Lucid::Tenancy::Hosts.host_for("alfa")  # => "alfa-staging.example.com"
+Lucid::Tenancy::Hosts.allowed           # => [".example.com", /\A[a-z0-9-]+-staging\.example\.com\z/]
+```
+
+Use it when a wildcard certificate covers only one label (`*.example.com`) and the tenants of an environment must live beside the others. The resolver extracts the identifier from `<identifier><suffix>` (no dot allowed in it); a host without the suffix names no tenant. With `strict_base_domain`, the flat hosts are accepted. `host_for` and `url_options_for` build `<identifier><suffix>`; `allowed` includes the base domain (when set) and a regexp for the flat hosts.
